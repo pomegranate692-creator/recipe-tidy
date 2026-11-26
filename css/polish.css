@@ -1,0 +1,197 @@
+/* Recipe Snap v11 polish layer: visual upgrades and motion only.
+ * Loaded after styles.css. Nothing here changes what any button does.
+ * All movement switches off for people who ask their device to reduce motion. */
+
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --shadow-soft: 0 1px 2px rgba(20, 42, 32, .05), 0 6px 18px rgba(20, 42, 32, .07);
+  --shadow-lift: 0 2px 4px rgba(20, 42, 32, .06), 0 14px 32px rgba(20, 42, 32, .13);
+  --glass: rgba(255, 255, 255, .82);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --shadow-soft: 0 1px 2px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.28);
+    --shadow-lift: 0 2px 4px rgba(0,0,0,.4), 0 14px 32px rgba(0,0,0,.4);
+    --glass: rgba(26, 49, 38, .82);
+  }
+}
+
+/* ---------- Surfaces ---------- */
+body[data-screen="home"], body[data-screen="recipes"], body[data-screen="groceries"], body[data-screen="profile"] {
+  background:
+    radial-gradient(60rem 28rem at 110% -10%, color-mix(in srgb, var(--sage) 22%, transparent), transparent 70%),
+    radial-gradient(40rem 22rem at -20% 0%, color-mix(in srgb, var(--gold) 10%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Brand and headings */
+.brand b { letter-spacing: -.01em; }
+.hello, .page-head h1 {
+  background: linear-gradient(120deg, var(--forest-deep), var(--forest) 55%, #4d7a5e);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  .hello, .page-head h1 { background-image: linear-gradient(120deg, var(--cream), #d8e4cf); }
+}
+
+/* ---------- Buttons ---------- */
+.btn, .chip, .tiles button, .pcats button, .icon-btn, .round-btn, .fav-btn, .pill-btn, .text-btn.strong, .seg-btn, .tab, .tabbar button, .shutter span {
+  transition: transform .18s var(--ease-out), box-shadow .25s var(--ease-out), background-color .2s, border-color .2s, color .2s, filter .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn.primary, .pill-btn, .text-btn.strong {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0));
+  box-shadow: 0 1px 0 rgba(255,255,255,.12) inset, 0 6px 16px color-mix(in srgb, var(--forest) 28%, transparent);
+}
+.btn.cream { box-shadow: 0 8px 22px rgba(0,0,0,.22); }
+.btn:active:not(:disabled), .chip:active, .tiles button:active, .pcats button:active, .pill-btn:active,
+.text-btn.strong:active, .round-btn:active, .seg-btn:active { transform: scale(.96); }
+.icon-btn:active, .fav-btn:active { transform: scale(.88); }
+
+/* ---------- Bottom tabs: frosted glass + active pill ---------- */
+.tabbar {
+  background: var(--glass);
+  backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  border-top-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+.tabbar button:not(.tab-scan) { position: relative; }
+.tabbar button:not(.tab-scan)::before {
+  content: ''; position: absolute; top: .38rem; left: 50%; width: 3.1rem; height: 2.05rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--forest) 12%, transparent);
+  transform: translateX(-50%) scale(.4); opacity: 0;
+  transition: transform .35s var(--ease-spring), opacity .25s;
+}
+@media (prefers-color-scheme: dark) { .tabbar button:not(.tab-scan)::before { background: rgba(244, 237, 224, .12); } }
+.tabbar button.on::before { transform: translateX(-50%) scale(1); opacity: 1; }
+.tabbar button .ic { position: relative; transition: transform .3s var(--ease-spring); }
+.tabbar button.on:not(.tab-scan) .ic { transform: translateY(-1px); }
+.tab-scan .scan-bubble {
+  position: relative;
+  background: radial-gradient(circle at 35% 30%, #3a7058, var(--forest) 55%, var(--forest-deep));
+  transition: transform .25s var(--ease-spring);
+}
+.tab-scan .scan-bubble::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--forest) 45%, transparent);
+  animation: rs-breathe 3.2s ease-out infinite;
+}
+.tab-scan:active .scan-bubble { transform: scale(.9); }
+
+/* ---------- Cards and pictures ---------- */
+.cover { isolation: isolate; }
+.cover::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.55), transparent 60%);
+}
+.cover-emoji { filter: drop-shadow(0 6px 8px rgba(60, 40, 20, .22)); transition: transform .4s var(--ease-spring); }
+.cover img { transition: transform .6s var(--ease-out); }
+.mini-cover, .gcover, .thumb { box-shadow: 0 1px 0 rgba(255,255,255,.5) inset; }
+
+.mini, .gcard, .tiles button, .rcard, .empty-card, .pcats .circ {
+  transition: transform .3s var(--ease-out), box-shadow .3s var(--ease-out);
+}
+.gcard { border-radius: 18px; box-shadow: var(--shadow-soft); }
+.tiles button { box-shadow: var(--shadow-soft); }
+.tiles .ic {
+  box-sizing: content-box; padding: .5rem; border-radius: 14px;
+  background: linear-gradient(145deg, var(--sage-soft), color-mix(in srgb, var(--sage) 30%, var(--card)));
+}
+@media (prefers-color-scheme: dark) { .tiles .ic { color: var(--cream); } }
+.pcats .circ { box-shadow: var(--shadow-soft); background: radial-gradient(circle at 35% 30%, #fffaf0, #f1e8d4); }
+@media (prefers-color-scheme: dark) { .pcats .circ { background: radial-gradient(circle at 35% 30%, #2c4a3a, var(--card)); } }
+
+@media (hover: hover) and (pointer: fine) {
+  .mini:hover, .gcard:hover, .tiles button:hover { transform: translateY(-3px); }
+  .gcard:hover, .tiles button:hover { box-shadow: var(--shadow-lift); }
+  .mini:hover .cover-emoji, .gcard:hover .cover-emoji, .rcard:hover .cover-emoji { transform: scale(1.12) rotate(-6deg); }
+  .mini:hover .cover img, .gcard:hover .cover img { transform: scale(1.06); }
+  .pcats button:hover .circ { transform: translateY(-3px) rotate(-4deg); box-shadow: var(--shadow-lift); }
+  .chip:hover:not(.on) { border-color: var(--sage); }
+}
+
+/* Search field */
+.search { transition: box-shadow .25s var(--ease-out), border-color .2s; }
+.search:focus-within, .search.fake:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--sage) 28%, transparent); }
+
+/* Chips */
+.chip.on { box-shadow: 0 4px 12px color-mix(in srgb, var(--forest) 25%, transparent); }
+
+/* Recipe tabs: underline grows in */
+.tab { position: relative; }
+.tab.on { animation: rs-tab-in .35s var(--ease-out); }
+@media (prefers-color-scheme: dark) { .tab.on { color: var(--cream); border-bottom-color: var(--cream); } }
+
+/* Ingredient check-off */
+.ings input[type="checkbox"] { accent-color: var(--forest); transition: transform .2s var(--ease-spring); }
+.ings input[type="checkbox"]:checked { animation: rs-pop .35s var(--ease-spring); }
+.ings label span { transition: opacity .25s, color .25s; }
+.ings input[type="checkbox"]:checked + span { opacity: .5; }
+
+/* ---------- Pop ups ---------- */
+.overlay:not([hidden]) { animation: rs-fade .22s ease-out; }
+.overlay:not([hidden]) .overlay-card { animation: rs-pop-in .38s var(--ease-spring); }
+.overlay.sheet:not([hidden]) .overlay-card { animation: rs-sheet-up .42s var(--ease-out); }
+.overlay.processing:not([hidden]) .overlay-card, .overlay.success:not([hidden]) .overlay-card { animation: rs-fade-up .5s var(--ease-out); }
+.overlay-card.success h2 { animation: rs-pop-in .55s var(--ease-spring) .1s both; }
+
+/* Toast springs up */
+.toast { transition: transform .45s var(--ease-spring), opacity .25s; }
+
+/* Timer pill */
+.timer-pill:not([hidden]) { animation: rs-pop-in .4s var(--ease-spring); }
+
+/* ---------- Welcome ---------- */
+.welcome { position: relative; overflow: hidden; }
+.welcome::before {
+  content: ''; position: absolute; width: 34rem; height: 34rem; left: 50%; top: 28%; z-index: 0; pointer-events: none;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(217, 180, 90, .16), transparent 62%);
+  animation: rs-glow 7s ease-in-out infinite;
+}
+.welcome > * { position: relative; z-index: 1; }
+.bowl { animation: rs-float 5.5s ease-in-out infinite; transform-origin: 50% 80%; }
+.leaf { display: inline-block; animation: rs-sway 4.5s ease-in-out infinite; transform-origin: 50% 90%; }
+.welcome-steps b { background: rgba(244,237,224,.18); box-shadow: 0 0 0 1px rgba(244,237,224,.22) inset; }
+
+/* Home hero plate bobs gently */
+.hero-plate { animation: rs-bob 6s ease-in-out infinite; }
+
+/* ---------- Cooking mode ---------- */
+.cook-photo { box-shadow: 0 18px 40px rgba(0,0,0,.28); }
+.cook-step.rs-step { animation: rs-step-in .45s var(--ease-out); }
+.progress span { transition: width .5s var(--ease-out); }
+
+/* ---------- Screen entrance (classes set by js/motion.js) ---------- */
+.rs-enter { animation: rs-fade-up .45s var(--ease-out) both; }
+.rs-enter .rs-stagger { animation: rs-fade-up .5s var(--ease-out) both; animation-delay: calc(60ms + var(--i, 0) * 45ms); }
+.fav-btn.rs-pop .ic, .fav-top.rs-pop .ic { animation: rs-heart .5s var(--ease-spring); }
+
+/* ---------- Keyframes ---------- */
+@keyframes rs-fade { from { opacity: 0; } }
+@keyframes rs-fade-up { from { opacity: 0; transform: translateY(14px); } }
+@keyframes rs-pop-in { from { opacity: 0; transform: scale(.9) translateY(10px); } }
+@keyframes rs-sheet-up { from { transform: translateY(100%); } }
+@keyframes rs-step-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes rs-tab-in { from { border-bottom-color: transparent; } }
+@keyframes rs-pop { 40% { transform: scale(1.3); } }
+@keyframes rs-heart { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 60% { transform: scale(.9); } 100% { transform: scale(1); } }
+@keyframes rs-breathe { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--forest) 40%, transparent); } 70%, 100% { box-shadow: 0 0 0 12px transparent; } }
+@keyframes rs-float { 50% { transform: translateY(-8px) rotate(-1deg); } }
+@keyframes rs-sway { 50% { transform: rotate(-8deg); } }
+@keyframes rs-glow { 50% { opacity: .55; transform: translate(-50%, -50%) scale(1.12); } }
+@keyframes rs-bob { 50% { transform: translateY(6px) rotate(3deg); } }
+
+/* ---------- Respect "reduce motion" ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+  .mini:hover, .gcard:hover, .tiles button:hover { transform: none; }
+}
+
+/* Print stays plain */
+@media print {
+  body { background: #fff !important; }
+  .hello, .page-head h1 { background: none; color: #000; }
+  *, *::before, *::after { animation: none !important; }
+}

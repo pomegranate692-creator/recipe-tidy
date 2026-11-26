@@ -63,6 +63,7 @@ When you upload changes, bump `VERSION` in `sw.js` (v1 → v2) so installed copi
 ```
 index.html        page
 css/styles.css    styles (light, dark, mobile, print)
+css/polish.css    visual polish and animations (respects Reduce Motion)
 js/icons.js       line icons
 js/store.js       on device storage (recipes, photos)
 js/parser.js      rule-based recipe parser, scaler, categorizer
@@ -70,6 +71,7 @@ js/translate.js   on-device translation (Chrome Translator, Transformers.js work
 js/translate-worker.js  model runner
 js/extract.js     file reading (pdf.js, mammoth, tesseract.js loaded on demand) and optional Claude API
 js/app.js         UI, library, storage
+js/motion.js      screen entrance, favorite pop and cooking step animations (classes only)
 test/             node test/parser.test.js and node test/cookbook.test.js
 ```
 
