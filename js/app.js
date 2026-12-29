@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   const P = window.RecipeParser, X = window.RecipeExtract, T = window.RecipeTranslate, S = window.SnapStore, I = window.Icon;
+  const M = window.RSMotion;
   const $ = s => document.querySelector(s);
   const KEY = 'recipeTidy.recipes.v1', SKEY = 'recipeTidy.settings.v1', GKEY = 'recipeSnap.groceries.v1';
 
@@ -32,7 +33,7 @@
   let toastTimer;
   function toast(msg, isErr) {
     const el = $('#toast');
-    el.textContent = msg; el.className = 'toast show' + (isErr ? ' err' : '');
+    el.innerHTML = (isErr ? I('alert') : '') + esc(msg); el.className = 'toast show' + (isErr ? ' err' : '');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.className = 'toast'; }, isErr ? 6000 : 2800);
   }
@@ -41,6 +42,26 @@
     a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
     a.download = name; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  const say = msg => { $('#srLive').textContent = msg; };   // spoken by screen readers only
+  // Redraw part of a screen without losing your place: same scroll spot, same button focused, same boxes ticked
+  function keepPlace(draw) {
+    const y = window.scrollY, a = document.activeElement;
+    let sel = '';
+    if (a && app.contains(a)) {
+      const d = [...a.attributes].find(x => /^data-(act|g|gf|gdel|keep|chip|fav-id|size)$/.test(x.name));
+      sel = a.id ? '#' + CSS.escape(a.id) : d ? `[${d.name}="${CSS.escape(d.value)}"]` + (a.dataset.v ? `[data-v="${CSS.escape(a.dataset.v)}"]` : '') : '';
+    }
+    draw(); hydrate(app);
+    window.scrollTo(0, y);
+    const n = sel && app.querySelector(sel); if (n) n.focus({ preventScroll: true });
+  }
+  function refreshRecipe(id) {
+    const ticks = [...app.querySelectorAll('.detail .ings input')].map(x => x.checked);
+    const done = [...app.querySelectorAll('.detail .steps ol li')].map(x => x.classList.contains('done'));
+    keepPlace(() => renderRecipe(id));
+    app.querySelectorAll('.detail .ings input').forEach((x, i) => { x.checked = !!ticks[i]; });
+    app.querySelectorAll('.detail .steps ol li').forEach((x, i) => { x.classList.toggle('done', !!done[i]); });
   }
   const slug = s => (s || 'recipe').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'recipe';
   const collections = () => [...new Set(recipes.map(r => r.collection).filter(Boolean))].sort();
@@ -122,13 +143,15 @@
   // ---------- Pop ups ----------
   const overlay = $('#overlay'), card = $('#overlayCard');
   function showOverlay(html, kind) {
+    const opening = overlay.hidden;
     card.className = 'overlay-card' + (kind ? ' ' + kind : '');
     overlay.className = 'overlay' + (kind ? ' ' + kind : '');
     card.innerHTML = html; overlay.hidden = false;
     const f = card.querySelector('button'); if (f) f.focus({ preventScroll: true });
     card.scrollTop = 0;
+    if (opening) M.openCard();
   }
-  function hideOverlay() { overlay.hidden = true; card.innerHTML = ''; card.onclick = null; }
+  function hideOverlay() { M.closeCard(); overlay.hidden = true; card.innerHTML = ''; card.onclick = null; }
   overlay.addEventListener('click', e => { if (e.target === overlay && !overlay.classList.contains('processing')) hideOverlay(); });
   function ask(title, text, choices) {
     return new Promise(resolve => {
@@ -151,7 +174,7 @@
     const d = $('#procDetail'); if (d) d.textContent = detail || '';
     const m = String(detail || '').match(/(\d+)\s+of\s+(\d+)/);
     const bar = $('#procBar');
-    if (bar) { if (m) { bar.parentNode.classList.remove('indet'); bar.style.width = Math.round(+m[1] / +m[2] * 100) + '%'; } else bar.parentNode.classList.add('indet'); }
+    if (bar) { if (m) { bar.parentNode.classList.remove('indet'); bar.style.transform = `translateX(${Math.round(+m[1] / +m[2] * 100) - 100}%)`; } else { bar.style.transform = ''; bar.parentNode.classList.add('indet'); } }
   }
 
   // ---------- Getting recipes in ----------
@@ -394,11 +417,11 @@
   }
   function gridCard(r) {
     return `<div class="gcard"><button class="gcard-main" data-go="#r/${r.id}">${cover(r, 'gcover')}<b>${esc(r.title)}</b><small>${metaSmall(r)}</small></button>
-      <button class="fav-btn float${r.favorite ? ' on' : ''}" data-fav-id="${r.id}" aria-label="${r.favorite ? 'Remove from favorites' : 'Add to favorites'}">${I(r.favorite ? 'heart-on' : 'heart')}</button></div>`;
+      <button class="fav-btn float${r.favorite ? ' on' : ''}" data-fav-id="${r.id}" data-swap="${r.id}" aria-label="${r.favorite ? 'Remove from favorites' : 'Add to favorites'}">${I(r.favorite ? 'heart-on' : 'heart')}</button></div>`;
   }
   function listRow(r) {
     return `<li class="rcard"><button class="rcard-main" data-go="#r/${r.id}">${cover(r, 'thumb')}<span class="rcard-text"><b>${esc(r.title)}</b><small>${metaSmall(r)}</small></span></button>
-      <button class="fav-btn${r.favorite ? ' on' : ''}" data-fav-id="${r.id}" aria-label="${r.favorite ? 'Remove from favorites' : 'Add to favorites'}">${I(r.favorite ? 'heart-on' : 'heart')}</button></li>`;
+      <button class="fav-btn${r.favorite ? ' on' : ''}" data-fav-id="${r.id}" data-swap="${r.id}" aria-label="${r.favorite ? 'Remove from favorites' : 'Add to favorites'}">${I(r.favorite ? 'heart-on' : 'heart')}</button></li>`;
   }
   function addExamples() {
     const ex = P.parseText(SAMPLE).map(r => Object.assign(r, { id: uid(), created: Date.now(), collection: 'Examples', favorite: false }));
@@ -427,10 +450,10 @@
       <label class="search">${I('search')}<input type="search" id="search" placeholder="Search your recipes..." value="${esc(query)}" autocomplete="off"></label>
       <div class="chips">
         <button class="chip${!catFilter && !favOnly ? ' on' : ''}" data-chip="all">All</button>
-        <button class="chip${favOnly ? ' on' : ''}" data-chip="fav">${I(favOnly ? 'heart-on' : 'heart')} Favorites</button>
+        <button class="chip${favOnly ? ' on' : ''}" data-chip="fav"><span class="swap" data-swap="chip">${I(favOnly ? 'heart-on' : 'heart')}</span> Favorites</button>
         ${P.CATEGORIES.filter(c => counts[c]).map(c => `<button class="chip${c === catFilter ? ' on' : ''}" data-chip="cat" data-v="${esc(c)}">${esc(SHORT[c] || c)}</button>`).join('')}
       </div>
-      <p class="count-line">${plural(items.length, 'recipe')}${catFilter ? ` in ${esc(catFilter)}` : ''}${favOnly ? ' in favorites' : ''}</p>
+      <p class="count-line" role="status"><span data-odo="n">${items.length}</span> ${items.length === 1 ? 'recipe' : 'recipes'}${catFilter ? ` in ${esc(catFilter)}` : ''}${favOnly ? ' in favorites' : ''}</p>
       ${items.length ? (asList ? `<ul class="rlist">${items.map(listRow).join('')}</ul>` : `<div class="grid2">${items.map(gridCard).join('')}</div>`)
       : recipes.length ? `<div class="empty-card"><p>No recipes match.</p><button class="btn big" id="clearF">Show all recipes</button></div>`
       : `<div class="empty-card"><div class="big-icon">📖</div><h2>No recipes yet</h2><p>Tap the Scan button below to add your first one.</p></div>`}
@@ -458,7 +481,8 @@
       saveSettings(); query = v; catFilter = ''; favOnly = false; colFilter = ''; go('#recipes');
     };
     const inp = $('#sIn');
-    inp.onkeydown = e => { if (e.key === 'Enter') run(inp.value); };
+    inp.onkeydown = e => { if (e.key === 'Enter') run(inp.value); if (e.key === 'Escape') go('#' + lastTab); };
+    inp.focus({ preventScroll: true });
     app.querySelectorAll('[data-recent]').forEach(b => b.onclick = () => run(b.dataset.recent));
   }
 
@@ -654,10 +678,10 @@
     return `<div class="cols">
       <section class="ings">
         <h2>Ingredients</h2>
-        ${r.groups.map(g => `${g.name ? `<h3>${esc(g.name)}</h3>` : ''}<ul>${g.items.map(i => {
+        ${r.groups.map((g, gi) => `${g.name ? `<h3>${esc(g.name)}</h3>` : ''}<ul>${g.items.map((i, ii) => {
           const x = P.formatIngredient(i, f);
           const flag = chk.has(i.raw);
-          return `<li class="${flag ? 'flag' : ''}"><label>${opts.checkable ? '<input type="checkbox" class="no-print">' : '<span class="dot"></span>'}<span>${x.amount ? `<b>${esc(x.amount)}</b> ` : ''}${esc(x.name)}${flag ? ` <em class="chk">${I('alert')} Please check</em>` : ''}</span></label></li>`;
+          return `<li class="${flag ? 'flag' : ''}"><label>${opts.checkable ? '<input type="checkbox" class="no-print">' : '<span class="dot"></span>'}<span>${x.amount ? `<b data-odo="i${gi}-${ii}">${esc(x.amount)}</b> ` : ''}${esc(x.name)}${flag ? ` <em class="chk">${I('alert')} Please check</em>` : ''}</span></label></li>`;
         }).join('')}</ul>`).join('') || '<p class="missing">No ingredients found.</p>'}
       </section>
       <section class="steps">
@@ -673,7 +697,7 @@
     const t = totalTime(r);
     const bits = [];
     if (t) bits.push(`${I('clock')} ${fmtMin(t)}`);
-    if (r.servings) bits.push(`${I('serves')} ${plural(Math.round(r.servings * f * 10) / 10, 'serving')}`);
+    if (r.servings) bits.push(`${I('serves')} <span><span data-odo="meta">${Math.round(r.servings * f * 10) / 10}</span> ${Math.round(r.servings * f * 10) / 10 === 1 ? 'serving' : 'servings'}</span>`);
     if (r.difficulty) bits.push(`${I('level')} ${esc(r.difficulty)}`);
     return bits.length ? `<div class="meta">${bits.map(b => `<span>${b}</span>`).join('')}</div>` : '';
   }
@@ -739,12 +763,12 @@
           <span class="rcard-text"><b>${esc(it.r.title)}</b><small>${esc(it.r.category || 'Other')} · ${plural(ingCount(it.r), 'ingredient')}</small>
           ${issues.length ? `<em class="chk">${I('alert')} Check this one</em>` : it.checked ? `<em class="okk">${I('check')} Checked</em>` : ''}</span></button>
       </li>`; }).join('')}</ul>
-      <div class="sticky-actions single"><button class="btn primary big" id="saveAll" ${kept ? '' : 'disabled'}>${I('check')} Save ${plural(kept, 'recipe')}</button></div>
+      <div class="sticky-actions single"><button class="btn primary big" id="saveAll" ${kept ? '' : 'disabled'}>${I('check')} <span>Save <span data-odo="n">${kept}</span> ${kept === 1 ? 'recipe' : 'recipes'}</span></button></div>
     </section>`;
     $('#revBack').onclick = discardPending;
-    app.querySelectorAll('[data-keep]').forEach(c => c.onchange = () => { items[+c.dataset.keep].keep = c.checked; renderReviewList(); hydrate(app); });
-    $('#allOn').onclick = () => { items.forEach(i => { i.keep = true; }); renderReviewList(); hydrate(app); };
-    $('#allOff').onclick = () => { items.forEach(i => { i.keep = false; }); renderReviewList(); hydrate(app); };
+    app.querySelectorAll('[data-keep]').forEach(c => c.onchange = () => { items[+c.dataset.keep].keep = c.checked; keepPlace(renderReviewList); });
+    $('#allOn').onclick = () => { items.forEach(i => { i.keep = true; }); keepPlace(renderReviewList); };
+    $('#allOff').onclick = () => { items.forEach(i => { i.keep = false; }); keepPlace(renderReviewList); };
     $('#saveAll').onclick = async () => {
       const idx = items.map((it, i) => it.keep ? i : -1).filter(i => i >= 0);
       const saved = await savePending(idx);
@@ -757,7 +781,7 @@
   function savedScreen(saved) {
     {
       const one = saved.length === 1;
-      showOverlay(`<div class="leaves" aria-hidden="true"></div><div class="saved-check">${I('check')}</div>
+      showOverlay(`<div class="leaves" aria-hidden="true"></div><div class="saved-check"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="sc-ring" cx="50" cy="50" r="46" pathLength="100"/><circle class="sc-fill" cx="50" cy="50" r="48"/><path class="sc-tick" d="M29 52 44 66 72 36" pathLength="100"/></svg></div>
         <h2>${one ? 'Recipe Saved!' : `${saved.length} Recipes Saved!`}</h2>
         <p>${one ? 'Your recipe has been added to your collection.' : 'Your recipes have been added to your collection.'}</p>
         <div class="stack"><button class="btn cream big" id="svView">${one ? 'View Recipe' : 'See My Recipes'}</button><button class="btn outline-light big" id="svHome">Back to Home</button></div>`, 'success');
@@ -788,7 +812,7 @@
     const serv = r.servings ? Math.round(r.servings * factor * 100) / 100 : null;
     const hasImg = live.hasPhoto || live.imageUrl;
     app.innerHTML = `<article class="detail" id="card">
-      <header class="bar detail-bar no-print"><button class="icon-btn" data-act="back" aria-label="Back">${I('left')}</button><h1>Recipe Detail</h1><button class="icon-btn fav-top${live.favorite ? ' on' : ''}" data-act="fav" aria-label="Favorite">${I(live.favorite ? 'heart-on' : 'heart')}</button></header>
+      <header class="bar detail-bar no-print"><button class="icon-btn" data-act="back" aria-label="Back">${I('left')}</button><h1>Recipe Detail</h1><button class="icon-btn fav-top${live.favorite ? ' on' : ''}" data-act="fav" data-swap="fav" aria-label="${live.favorite ? 'Remove from favorites' : 'Add to favorites'}">${I(live.favorite ? 'heart-on' : 'heart')}</button></header>
       <div class="hero${hasImg ? '' : ' no-img'}">
         ${cover(live, 'hero-img')}
         ${!hasImg ? `<button class="add-photo no-print" data-act="photo">${I('camera')} Add a photo of the dish</button>` : ''}
@@ -798,7 +822,7 @@
         ${live.originalTitle && !showOriginal ? `<p class="orig">${esc(langName(live.lang))}: ${esc(live.originalTitle)}</p>` : ''}
         ${live.collection ? `<p class="in-book">${I('cookbook')} ${esc(live.collection)}</p>` : ''}
         ${metaRow(r, factor)}
-        ${live.translated ? `<div class="notice no-print">${I('globe')}<span>${showOriginal ? `Showing the original ${esc(langName(live.lang))}.` : 'Translated by computer. A few words might be off.'} <button class="link" data-act="orig">${showOriginal ? 'Show in English' : 'Show the original'}</button></span></div>` : ''}
+        ${live.translated ? `<div class="notice no-print">${I('globe')}<span>${showOriginal ? `Showing the original ${esc(langName(live.lang))}.` : 'Translated by computer. A few words might be off.'} <button class="link" data-act="orig"><span data-morph="orig" data-align="left">${showOriginal ? 'Show in English' : 'Show the original'}</span></button></span></div>` : ''}
         ${canTranslate ? `<div class="notice no-print">${I('globe')}<span>This recipe is in ${esc(langName(live.lang))}.</span><button class="btn primary small" data-act="translate">Translate to English</button></div>` : ''}
         ${r.description ? `<p class="desc">${esc(r.description)}</p>` : ''}
 
@@ -806,7 +830,7 @@
           <span>${serv != null ? 'Servings' : 'Recipe size'}</span>
           <div class="stepper">
             <button data-act="minus" aria-label="Less">${I('minus')}</button>
-            <b>${serv != null ? serv : P.formatQty(factor) + '×'}</b>
+            <b><span data-odo="serv">${serv != null ? serv : P.formatQty(factor) + '×'}</span></b>
             <button data-act="plus" aria-label="More">${I('plus')}</button>
           </div>
           ${factor !== 1 ? `<button class="link" data-act="reset">Reset</button>` : ''}
@@ -844,20 +868,22 @@
     }
   }
 
+  const saySize = r => say(r.servings ? plural(Math.round(r.servings * factor * 100) / 100, 'serving') : `${P.formatQty(factor)} times the recipe`);
+
   let photoTarget = null;
   async function onRecipeAction(act, r, b) {
     switch (act) {
       case 'back': return go('#' + lastTab);
-      case 'fav': r.favorite = !r.favorite; saveRecipes(); toast(r.favorite ? 'Added to favorites' : 'Removed from favorites'); return route();
-      case 'minus': stepFactor(r, -1); return route();
-      case 'plus': stepFactor(r, 1); return route();
-      case 'reset': factor = 1; return route();
-      case 'orig': showOriginal = !showOriginal; return route();
+      case 'fav': r.favorite = !r.favorite; saveRecipes(); toast(r.favorite ? 'Added to favorites' : 'Removed from favorites'); return refreshRecipe(r.id);
+      case 'minus': stepFactor(r, -1); refreshRecipe(r.id); return saySize(r);
+      case 'plus': stepFactor(r, 1); refreshRecipe(r.id); return saySize(r);
+      case 'reset': factor = 1; refreshRecipe(r.id); return saySize(r);
+      case 'orig': showOriginal = !showOriginal; return refreshRecipe(r.id);
       case 'cook': return go('#cook/' + r.id);
       case 'edit': return go('#edit/' + r.id);
       case 'print': return window.print();
-      case 'copy': download(slug(r.title) + '.txt', P.toMarkdown(r, factor), 'text/plain'); return toast('Saved a copy to your downloads ✓');
-      case 'grocery': return addToGroceries(r);
+      case 'copy': download(slug(r.title) + '.txt', P.toMarkdown(r, factor), 'text/plain'); M.flash(b, 'check'); return toast('Saved a copy to your downloads ✓');
+      case 'grocery': addToGroceries(r); M.flash(b, 'check'); return M.arc(b.querySelector('svg'), emo(r.category));
       case 'photo': photoTarget = r.id; return $('#dishPhotoInput').click();
       case 'source': {
         const bl = [];
@@ -952,8 +978,8 @@
     const redraw = () => { sync(); renderEdit(arg); hydrate(app); };
     // Step headings ("Make the Dough") stay put only while the steps keep their places
     const dropSections = () => { d.stepSections = []; };
-    $('#sMinus').onclick = () => { sync(); d.servings = Math.max(1, (d.servings || 2) - 1); $('#sVal').textContent = d.servings; };
-    $('#sPlus').onclick = () => { sync(); d.servings = (d.servings || 0) + 1; $('#sVal').textContent = d.servings; };
+    $('#sMinus').onclick = () => { sync(); d.servings = Math.max(1, (d.servings || 2) - 1); M.num($('#sVal'), d.servings); say(plural(d.servings, 'serving')); };
+    $('#sPlus').onclick = () => { sync(); d.servings = (d.servings || 0) + 1; M.num($('#sVal'), d.servings); say(plural(d.servings, 'serving')); };
     $('#addIng').onclick = () => { sync(); d._lines.push(''); redraw(); const ins = app.querySelectorAll('[data-ing]'); ins[ins.length - 1].focus(); };
     $('#addStep').onclick = () => { sync(); d.steps.push(''); redraw(); const ts = app.querySelectorAll('[data-step]'); ts[ts.length - 1].focus(); };
     app.querySelectorAll('[data-del-ing]').forEach(b => b.onclick = () => { sync(); d._lines.splice(+b.dataset.delIng, 1); redraw(); });
@@ -1006,10 +1032,10 @@
     app.innerHTML = `<section class="cook">
       <header class="bar">
         <button class="icon-btn" id="cookClose" aria-label="Close cooking mode">${I('left')}</button>
-        <h1>${done ? 'All done!' : `Step ${cookStep + 1} of ${n}`}</h1>
+        <h1>${done ? 'All done!' : `Step <span data-odo="step">${cookStep + 1}</span> of ${n}`}</h1>
         <button class="icon-btn" id="cookIngs" aria-label="Ingredients">${I('ingredients')}</button>
       </header>
-      <div class="progress"><span style="width:${n ? Math.min(100, Math.round(cookStep / n * 100)) : 0}%"></span></div>
+      <div class="progress"><span data-prog="cook" style="transform:translateX(${n ? Math.min(100, Math.round(cookStep / n * 100)) - 100 : -100}%)"></span></div>
       ${done ? `<div class="cook-done"><div class="big-icon">🍽️</div><h2>Enjoy your ${esc(r.title)}!</h2>
           <div class="stack"><button class="btn cream big" id="cookFinish">Back to the recipe</button><button class="btn big outline-light" id="cookRestart">Start again</button></div></div>`
       : `<div class="cook-photo">${cover(r, 'cook-img')}</div>
@@ -1018,8 +1044,8 @@
         ${timerMin ? `<button class="ring-timer" id="startTimer" aria-label="${timer ? 'Timer' : 'Start ' + fmtMin(timerMin) + ' timer'}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="54"/><circle class="ring-fg" id="ringFg" cx="60" cy="60" r="54" style="stroke-dashoffset:${(339.3 * (1 - tl / ttot)).toFixed(1)}"/></svg><span id="ringTime">${m2(tl)}</span></button>
           ${timer ? '' : `<p class="ring-hint">Tap to start the timer</p>`}` : ''}
         <div class="cook-nav">
-          ${timer ? `<button class="btn big dark" id="pauseBtn">${timer.paused ? 'Resume' : 'Pause'}</button>` : `<button class="btn big dark" id="prevStep" ${cookStep ? '' : 'disabled'}>Back</button>`}
-          <button class="btn big sage" id="nextStep">${cookStep === n - 1 ? 'Finish' : 'Next'}</button>
+          ${timer ? `<button class="btn big dark" id="pauseBtn"><span data-morph="pause">${timer.paused ? 'Resume' : 'Pause'}</span></button>` : `<button class="btn big dark" id="prevStep" ${cookStep ? '' : 'disabled'}>Back</button>`}
+          <button class="btn big sage" id="nextStep"><span data-morph="next">${cookStep === n - 1 ? 'Finish' : 'Next'}</span></button>
         </div>
         ${timer && cookStep ? `<button class="link-light center" id="prevStep2">Previous step</button>` : ''}`}
     </section>`;
@@ -1047,14 +1073,16 @@
     const left = timer.paused ? timer.left : Math.max(0, Math.round((timer.end - Date.now()) / 1000));
     const el = $('#timerPill');
     el.hidden = document.body.dataset.screen === 'cook';
-    el.innerHTML = `${I('timer')} <b>${mmss(left)}</b> <button aria-label="Stop timer" id="timerStop">${I('x')}</button>`;
-    $('#timerStop').onclick = stopTimer;
+    if (!$('#timerStop')) {
+      el.innerHTML = `${I('timer')} <b>${mmss(left)}</b> <button aria-label="Stop timer" id="timerStop">${I('x')}</button>`;
+      $('#timerStop').onclick = stopTimer;
+    } else M.num(el.querySelector('b'), mmss(left));
     const rt = $('#ringTime'), rf = $('#ringFg');
-    if (rt) rt.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+    if (rt) M.num(rt, String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0'));
     if (rf) rf.style.strokeDashoffset = String((339.3 * (1 - left / timer.total)).toFixed(1));
     return left;
   }
-  function stopTimer() { if (timer) clearInterval(timer.int); timer = null; $('#timerPill').hidden = true; }
+  function stopTimer() { if (timer) clearInterval(timer.int); timer = null; $('#timerPill').hidden = true; $('#timerPill').innerHTML = ''; }
   function tick() {
     if (!timer || timer.paused) return;
     const left = paintTimer();
@@ -1123,7 +1151,7 @@
       <header class="page-head"><h1>Grocery List</h1><button class="add-pill" id="gAddFocus">${I('plus')} Add Items</button></header>
       <div class="gtabs" role="tablist">${[['all', 'All'], ['recipes', 'Recipes'], ['custom', 'Custom']].map(([k, l]) => `<button class="${gFilter === k ? 'on' : ''}" data-gf="${k}" role="tab">${l}</button>`).join('')}</div>
       ${gAddOpen || !groceries.length ? `<form class="gadd" id="gAdd"><input id="gIn" placeholder="Add an item, like “2 lemons”" autocomplete="off"><button class="btn primary">Add</button></form>` : ''}
-      ${groceries.length ? `<p class="count-line">${left ? `${plural(left, 'item')} to buy` : 'All done! 🎉'}</p>
+      ${groceries.length ? `<p class="count-line">${left ? `<span data-odo="n">${left}</span> ${left === 1 ? 'item' : 'items'} to buy` : 'All done! 🎉'}</p>
         ${shown.length ? order.filter(a => groups[a]).map(a => `<div class="gsec"><h2>${esc(a)}</h2><ul>${groups[a].map(x => {
           const amt = x.qty != null ? P.formatIngredient({ qty: x.qty, qtyMax: null, unit: x.unit, unitKey: x.unitKey, size: '', name: x.name }, 1).amount : '';
           return `<li class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-g="${x.id}" ${x.done ? 'checked' : ''}><span><b>${esc(x.name)}</b>${amt ? ` <small>${esc(amt)}</small>` : ''}${x.from && x.from.length ? `<em>${esc(x.from.join(', '))}</em>` : ''}</span></label>
@@ -1135,7 +1163,7 @@
       : `<div class="empty-card"><div class="big-icon">🛒</div><h2>Your list is empty</h2><p>Open a recipe and tap <b>Add to grocery list</b>, or type an item above.</p></div>`}
     </section>`;
     $('#gAddFocus').onclick = () => { gAddOpen = !gAddOpen; renderGroceries(); const i = $('#gIn'); if (i) i.focus(); };
-    app.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { gFilter = b.dataset.gf; renderGroceries(); });
+    app.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { gFilter = b.dataset.gf; keepPlace(renderGroceries); });
     const form = $('#gAdd');
     if (form) form.onsubmit = e => {
       e.preventDefault();
@@ -1144,8 +1172,8 @@
       groceries.push({ id: uid(), name: i.qty != null ? i.name : v, qty: i.qty, unit: i.unit, unitKey: i.unitKey, aisle: aisleOf(v), done: false, from: [] });
       saveGroceries(); renderGroceries(); $('#gIn').focus();
     };
-    app.querySelectorAll('[data-g]').forEach(c => c.onchange = () => { const x = groceries.find(g => g.id === c.dataset.g); x.done = c.checked; saveGroceries(); renderGroceries(); });
-    app.querySelectorAll('[data-gdel]').forEach(b => b.onclick = () => { groceries = groceries.filter(g => g.id !== b.dataset.gdel); saveGroceries(); renderGroceries(); });
+    app.querySelectorAll('[data-g]').forEach(c => c.onchange = () => { const x = groceries.find(g => g.id === c.dataset.g); x.done = c.checked; saveGroceries(); keepPlace(renderGroceries); });
+    app.querySelectorAll('[data-gdel]').forEach(b => b.onclick = () => { groceries = groceries.filter(g => g.id !== b.dataset.gdel); saveGroceries(); keepPlace(renderGroceries); });
     const all = $('#gAll'); if (all) all.onclick = () => { groceries.forEach(g => { g.done = true; }); saveGroceries(); renderGroceries(); };
     const clr = $('#gClear'); if (clr) clr.onclick = () => { groceries = groceries.filter(g => !g.done); saveGroceries(); renderGroceries(); };
   }
@@ -1217,7 +1245,7 @@
         <button class="btn big danger full" id="wipeBtn">${I('trash')} Delete all my recipes</button></div>
     </section>`;
     $('#setBack').onclick = () => go('#profile');
-    app.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { settings.textSize = b.dataset.size; saveSettings(); applyTextSize(); renderSettings(); });
+    app.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { settings.textSize = b.dataset.size; saveSettings(); applyTextSize(); keepPlace(renderSettings); });
     $('#backupBtn').onclick = backup;
     $('#restoreBtn').onclick = () => $('#restoreInput').click();
     const persist = () => {
@@ -1271,10 +1299,10 @@
       if (k === 'fav') favOnly = !favOnly;
       if (k === 'cat') catFilter = catFilter === ch.dataset.v ? '' : ch.dataset.v;
       if (k === 'col') colFilter = ch.dataset.v;
-      renderRecipes(); return hydrate(app);
+      return keepPlace(renderRecipes);
     }
     const fv = e.target.closest('[data-fav-id]');
-    if (fv) { const r = byId(fv.dataset.favId); r.favorite = !r.favorite; saveRecipes(); renderRecipes(); hydrate(app); return toast(r.favorite ? 'Added to favorites' : 'Removed from favorites'); }
+    if (fv) { const r = byId(fv.dataset.favId); r.favorite = !r.favorite; saveRecipes(); keepPlace(document.body.dataset.screen === 'search' ? renderSearch : renderRecipes); return toast(r.favorite ? 'Added to favorites' : 'Removed from favorites'); }
     const li = e.target.closest('.detail .steps ol li:not(.step-sec)');
     if (li) { li.classList.toggle('done'); return; }
     const b = e.target.closest('[data-act]');

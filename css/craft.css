@@ -1,0 +1,124 @@
+/* Recipe Snap v12: high craft transitions and the last polish fixes. Loaded after polish.css.
+ * js/motion.js starts these. polish.css switches all CSS animation off for "reduce motion". */
+:root { --ring: var(--forest); }
+@media (prefers-color-scheme: dark) { :root { --ring: var(--gold); } }
+body[data-screen="welcome"], body[data-screen="scan"], body[data-screen="cook"], .overlay.processing, .overlay.success, .timer-pill { --ring: var(--gold); }
+body .overlay:not(.processing):not(.success) { --ring: var(--forest); }
+@media (prefers-color-scheme: dark) { body .overlay:not(.processing):not(.success) { --ring: var(--gold); } }
+:focus-visible, .switch input:focus-visible + .switch-ui { outline-color: var(--ring); }
+.search:has(input:focus-visible) { outline: 3px solid var(--ring); outline-offset: 2px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Buttons stay on one line, even on small phones with big text ---------- */
+.btn, .pill-btn, .add-pill, .text-btn, .opt, .gtabs button { white-space: nowrap; }
+.btn .ic { flex: none; }
+.btn.big, .btn.full { padding-inline: clamp(.6rem, 4vw, 1.2rem); font-size: min(1.08rem, 5.3vw); }
+.shot-actions .btn, .ed-photo .btn, .sticky-actions .btn { padding-inline: clamp(.4rem, 2.5vw, 1.2rem); font-size: min(1rem, 4.4vw); }
+.cam-msg .btn { flex: none; }
+.set-block .btn.full, .empty-card .btn.big, .groceries .btn.big, .set-block .btn.big { font-size: min(1.08rem, 4.3vw); }
+
+/* ---------- Eased gradients ---------- */
+.welcome { background: radial-gradient(ellipse at 50% 30%, #2b5240 0%, #284d3c 16%, #21443489 34%, #1a3b2d00 58%), var(--forest-deep); }
+.overlay.processing, .overlay.success { background: radial-gradient(ellipse at 50% 35%, #24493a 0%, #224637 18%, #1c3e3096 40%, #14332600 70%), var(--forest-deep); }
+
+/* ---------- Shadows and near blacks take the forest hue ---------- */
+.btn.cream { box-shadow: 0 8px 22px rgba(6, 22, 15, .32); }
+.icon-btn.float { box-shadow: 0 2px 8px rgba(20, 42, 32, .18); }
+.fav-btn.float { box-shadow: 0 1px 6px rgba(20, 42, 32, .16); }
+.add-photo { box-shadow: 0 2px 10px rgba(20, 42, 32, .16); }
+.cook-photo { box-shadow: 0 18px 40px rgba(6, 22, 15, .4); }
+.switch-ui::after { box-shadow: 0 1px 3px rgba(20, 42, 32, .35); }
+.icon-btn.light.on, .page-count { color: var(--forest-deep); }
+.search input::placeholder { color: var(--muted); opacity: 1; }
+
+/* Flagged lines reach past the text edge, so the text itself stays lined up */
+.ings li.flag { margin-inline: -.5rem; }
+.toast.err .ic { margin-right: .5rem; }
+
+/* ---------- 1. Edge glow ---------- */
+.edge-glow { position: fixed; inset: 0; z-index: 55; pointer-events: none; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity .45s ease-out, visibility 0s .45s; }
+.edge-glow.on { opacity: 1; visibility: visible; transition: opacity .6s ease-out; }
+.edge-glow i { position: absolute; inset: 0; box-shadow: inset 0 0 8px 2px #f7dc92, inset 0 0 26px 5px rgba(217, 180, 90, .65), inset 0 0 64px 4px rgba(217, 180, 90, .22); }
+.edge-glow i + i { box-shadow: inset 0 0 8px 2px #dbead0, inset 0 0 34px 7px rgba(159, 179, 145, .6), inset 0 0 72px 6px rgba(159, 179, 145, .25); opacity: 0; }
+.edge-glow.on i { will-change: opacity; animation: fx-glow-a 2.8s ease-in-out infinite; }
+.edge-glow.on i + i { animation-name: fx-glow-b; }
+@keyframes fx-glow-a { 50% { opacity: .35; } }
+@keyframes fx-glow-b { 50% { opacity: 1; } }
+
+/* ---------- 2. Arc ---------- */
+.fx-fly { position: fixed; z-index: 65; width: 0; height: 0; pointer-events: none; }
+.fx-fly-in { position: absolute; left: -1.35rem; top: -1.35rem; width: 2.7rem; height: 2.7rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; background: var(--cream); box-shadow: 0 6px 16px rgba(20, 42, 32, .28); }
+
+/* ---------- 3. Squash and stretch ---------- */
+.switch-ui::after { transition: transform .32s var(--ease-out); }
+.switch:active .switch-ui::after { scale: 1.12 .94; }
+.switch-ui.fx-squash::after { animation: fx-squash .4s ease-out; }
+@keyframes fx-squash { 0% { scale: 1 1; } 35% { scale: 1.2 .86; } 70% { scale: .95 1.04; } 100% { scale: 1 1; } }
+
+/* ---------- 4, 7, 8. Letters, icons and digits ---------- */
+[data-odo], #ringTime, .timer-pill b { font-variant-numeric: tabular-nums; }
+.fx-vis { position: relative; display: inline-block; white-space: pre; }
+.fx-cell, .fx-ch, .fx-word { position: relative; display: inline-block; white-space: pre; }
+.fx-cell > span { display: inline-block; }
+.fx-old, .fx-word.fx-old { position: absolute; left: 0; top: 0; }
+.fx-cell .fx-old { right: 0; text-align: center; }
+.fx-ghost { position: absolute; margin: 0; pointer-events: none; }
+.swap { display: inline-grid; position: relative; }
+
+/* ---------- 5. Stagger ---------- */
+.rs-enter { animation-duration: .35s; }
+.rs-enter.rs-still { animation: none; }
+.rs-enter .rs-stagger { animation-duration: .42s; animation-delay: calc(20ms + var(--i, 0) * 36ms); }
+.overlay.sheet:not([hidden]):not(.fx-exit) .big-choice { animation: rs-fade-up .36s var(--ease-out) both; animation-delay: 90ms; }
+.overlay.sheet:not([hidden]):not(.fx-exit) .big-choice:nth-child(2) { animation-delay: 140ms; }
+.overlay.sheet:not([hidden]):not(.fx-exit) .big-choice:nth-child(3) { animation-delay: 190ms; }
+
+/* ---------- 6. Genie: the leaving copy sits under anything new ---------- */
+.overlay.fx-exit { z-index: 49; animation: none !important; pointer-events: none; backdrop-filter: none; }
+.overlay.fx-exit * { animation: none !important; }
+
+/* ---------- 10. Ring to checkbox ---------- */
+.saved-check { border: 0; }
+.saved-check svg { width: 100%; height: 100%; overflow: visible; }
+.sc-ring { fill: none; stroke: var(--cream); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 100; transform: rotate(-90deg); transform-origin: 50% 50%; animation: fx-ring .5s cubic-bezier(.6, 0, .3, 1) both; }
+.sc-fill { fill: var(--cream); transform-origin: 50% 50%; animation: fx-fill .3s var(--ease-spring) .44s both; }
+.sc-tick { fill: none; stroke: var(--forest-deep); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; animation: fx-tick .3s ease-out .68s both; }
+@keyframes fx-ring { from { stroke-dashoffset: 75; transform: rotate(-270deg); } to { stroke-dashoffset: 0; } }
+@keyframes fx-fill { from { transform: scale(0); } }
+@keyframes fx-tick { from { stroke-dashoffset: 100; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+
+/* ---------- Smooth on slow phones: move and fade instead of resizing or repainting ---------- */
+.pbar span, .progress span { width: 100%; transform: translateX(-100%); }
+.pbar span { transition: transform .4s var(--ease-out); }
+.progress span { transition: none; }
+.tab-scan .scan-bubble::after { box-shadow: none; inset: -4px; border: 3px solid color-mix(in srgb, var(--forest) 45%, transparent); animation-name: fx-breathe; }
+@keyframes fx-breathe { from { transform: scale(1); opacity: .9; } 70%, to { transform: scale(1.3); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .edge-glow, .edge-glow.on { transition-duration: .3s !important; }
+  .pbar.indet span { width: 100% !important; transform: none; opacity: .5; }
+}
+@media print { .edge-glow, .fx-fly, .fx-exit { display: none !important; } }
+
+/* The ring timer centres its own <span>, so its rolling digits need their normal layout back */
+.ring-timer .fx-vis, .ring-timer .fx-cell { position: relative; inset: auto; display: inline-block; font-size: inherit; }
+.ring-timer .fx-cell > span:not(.fx-old) { position: static; display: inline-block; font-size: inherit; }
+.ring-timer .fx-cell > .fx-old { inset: 0 auto auto 0; display: inline-block; font-size: inherit; }
+.ring-timer .sr-only { inset: auto; display: block; }
+
+/* Scan screen: normal size button icon, and room for both buttons on small phones */
+.cam-msg .btn .ic { width: 1.35rem; height: 1.35rem; }
+@media (max-height: 760px) { .viewfinder:has(.cam-msg:not([hidden])) { min-height: 19.5rem; } }
+
+/* Edit screen: Save is a text button there, so it carries no raised shadow */
+.edit .bar .text-btn.strong { background-image: none; box-shadow: none; }
+
+/* Dark mode: forest green on dark green was close to invisible */
+@media (prefers-color-scheme: dark) {
+  .brand, .icon-btn.outline, .tabbar button.on, .fav-top.on, .detail-bar .fav-top.on, .action .ic, .pf-menu button > .ic:first-child, .edit .bar .text-btn.strong { color: var(--cream); }
+  .icon-btn.outline { border-color: color-mix(in srgb, var(--cream) 55%, transparent); }
+}
+
+/* Wide screens: the plate sits behind the search bar, not over it */
+.search.fake { position: relative; z-index: 1; }

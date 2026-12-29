@@ -88,7 +88,7 @@ button:disabled { opacity: .45; cursor: default; }
 .stack { display: flex; flex-direction: column; gap: .7rem; margin-top: 1.25rem; }
 
 /* ---------- Layout ---------- */
-.app { max-width: 44rem; margin: 0 auto; padding: calc(1rem + env(safe-area-inset-top)) 1.1rem 2rem; min-height: 100vh; }
+.app { max-width: 44rem; margin: 0 auto; padding: calc(1rem + env(safe-area-inset-top)) 1.1rem 2rem; min-height: 100vh; min-height: 100svh; }
 body[data-screen="home"] .app, body[data-screen="recipes"] .app, body[data-screen="groceries"] .app, body[data-screen="profile"] .app { padding-bottom: calc(var(--tabbar-h) + 2rem + env(safe-area-inset-bottom)); }
 body[data-screen="welcome"], body[data-screen="scan"], body[data-screen="cook"] { background: var(--forest-deep); color: var(--cream); }
 body[data-screen="welcome"] .app, body[data-screen="scan"] .app { padding: 0; max-width: none; }
@@ -133,7 +133,7 @@ body[data-screen="review"] .app, body[data-screen="edit"] .app { padding-bottom:
 
 /* ---------- Welcome ---------- */
 .welcome {
-  min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   padding: calc(2rem + env(safe-area-inset-top)) 1.6rem calc(2rem + env(safe-area-inset-bottom));
   background: radial-gradient(ellipse at 50% 30%, #2b5240 0%, var(--forest-deep) 65%); color: var(--cream);
 }
@@ -257,7 +257,7 @@ body[data-screen="review"] .app, body[data-screen="edit"] .app { padding-bottom:
 
 /* ---------- Pop ups ---------- */
 .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgba(10, 22, 15, .55); backdrop-filter: blur(3px); }
-.overlay-card { width: min(30rem, 100%); max-height: calc(100vh - 2rem); overflow: auto; background: var(--card); color: var(--ink); border-radius: 24px; padding: 1.5rem 1.3rem; box-shadow: var(--shadow); text-align: center; }
+.overlay-card { width: min(30rem, 100%); max-height: calc(100vh - 2rem); max-height: calc(100svh - 2rem); overflow: auto; background: var(--card); color: var(--ink); border-radius: 24px; padding: 1.5rem 1.3rem; box-shadow: var(--shadow); text-align: center; }
 .overlay-card h2 { font-size: 1.45rem; font-family: Fraunces, Georgia, serif; margin-bottom: .5rem; }
 .overlay-card p { margin: .5rem 0; }
 .overlay-card .choice-list, .overlay-card .stack, .overlay-card ul, .overlay-card .ings { text-align: left; }
@@ -265,9 +265,9 @@ body[data-screen="review"] .app, body[data-screen="edit"] .app { padding-bottom:
 .overlay-card textarea { line-height: 1.5; resize: vertical; }
 @media (max-width: 640px) {
   .overlay.sheet { place-items: end stretch; padding: 0; }
-  .overlay-card.sheet { width: 100%; border-radius: 24px 24px 0 0; padding-bottom: calc(1.4rem + env(safe-area-inset-bottom)); max-height: 88vh; }
+  .overlay-card.sheet { width: 100%; border-radius: 24px 24px 0 0; padding-bottom: calc(1.4rem + env(safe-area-inset-bottom)); max-height: 88vh; max-height: 88svh; }
 }
-.overlay-card.tall { max-height: 90vh; }
+.overlay-card.tall { max-height: 90vh; max-height: 90svh; }
 .choice-list { display: flex; flex-direction: column; gap: .6rem; margin-top: 1rem; }
 .big-choice { width: 100%; display: flex; align-items: center; gap: 1rem; text-align: left; min-height: 4.2rem; padding: .8rem 1rem; border-radius: 16px; border: 1.5px solid var(--line); background: var(--bg); }
 .big-choice:hover { border-color: var(--forest-soft); }
@@ -275,7 +275,7 @@ body[data-screen="review"] .app, body[data-screen="edit"] .app { padding-bottom:
 .bc-icon { font-size: 1.8rem; flex: none; width: 2.4rem; text-align: center; }
 .big-choice b { display: block; font-size: 1.08rem; }
 .big-choice small { display: block; font-size: .9rem; opacity: .85; }
-.lang-list { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; margin-top: .8rem; max-height: 40vh; overflow: auto; text-align: left; }
+.lang-list { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; margin-top: .8rem; max-height: 40vh; max-height: 40svh; overflow: auto; text-align: left; }
 .lang { display: flex; align-items: center; justify-content: space-between; min-height: 2.9rem; padding: .3rem .9rem; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font-weight: 700; }
 .lang.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .tips { margin: .3rem 0 0; padding-left: 1.3rem; text-align: left; }
@@ -404,7 +404,7 @@ body[data-screen="review"] .app, body[data-screen="edit"] .app { padding-bottom:
 
 /* ---------- Cooking mode ---------- */
 
-.cook { display: flex; flex-direction: column; min-height: calc(100vh - 2rem); }
+.cook { display: flex; flex-direction: column; min-height: calc(100vh - 2rem); min-height: calc(100svh - 2rem); }
 .progress { height: .4rem; border-radius: 999px; background: var(--line); overflow: hidden; margin-bottom: 1.2rem; }
 .progress span { display: block; height: 100%; background: var(--forest); transition: width .3s; }
 .cook-title { color: var(--muted); font-weight: 700; margin: 0 0 .5rem; }
@@ -614,7 +614,7 @@ body[data-screen="search"] .app { padding-bottom: 2rem; }
 .cook-done h2 { color: var(--cream); }
 
 /* Profile: light */
-.profile { position: relative; overflow: hidden; text-align: center; color: var(--ink); padding-top: 1rem; min-height: calc(100vh - 7rem); }
+.profile { position: relative; overflow: hidden; text-align: center; color: var(--ink); padding-top: 1rem; min-height: calc(100vh - 7rem); min-height: calc(100svh - 7rem); }
 .pf-avatar { width: 5.6rem; height: 5.6rem; margin: .6rem auto 0; border-radius: 50%; background: var(--forest); color: #e9f0e4; display: grid; place-items: center; font: 700 2rem Fraunces, Georgia, serif; box-shadow: 0 0 0 6px #e3ebdf; }
 .pf-avatar .ic { width: 2.2rem; height: 2.2rem; }
 .pf-name { display: inline-flex; align-items: center; gap: .5rem; margin-top: 1rem; background: none; border: 0; color: var(--ink); font: 700 1.7rem Fraunces, Georgia, serif; }

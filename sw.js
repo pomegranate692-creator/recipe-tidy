@@ -1,10 +1,10 @@
 /* Recipe Snap service worker: makes the app installable and usable offline.
  * Bump VERSION whenever you upload new files so phones pick up the update. */
-const VERSION = 'v11';
+const VERSION = 'v12';
 const SHELL = `recipe-snap-shell-${VERSION}`;
 const LIBS = 'recipe-snap-libs';
 const FILES = [
-  './', 'index.html', 'manifest.json', 'css/styles.css', 'css/polish.css',
+  './', 'index.html', 'manifest.json', 'css/styles.css', 'css/polish.css', 'css/craft.css',
   'js/icons.js', 'js/store.js', 'js/parser.js', 'js/extract.js', 'js/translate.js', 'js/translate-worker.js', 'js/app.js', 'js/motion.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'
 ];

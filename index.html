@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Recipe Snap</title>
   <meta name="description" content="Recipe Snap: scan any recipe and keep all your recipes in one organized, searchable place. Scan. Save. Cook.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Recipe Snap">
+  <meta property="og:title" content="Recipe Snap: all your recipes in one place">
+  <meta property="og:description" content="Take a photo of any recipe and Recipe Snap turns it into a clean, organized card. Scan. Save. Cook.">
+  <meta property="og:url" content="https://pomegranate692-creator.github.io/recipe-tidy/">
+  <meta property="og:image" content="https://pomegranate692-creator.github.io/recipe-tidy/icons/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Recipe Snap. Scan. Save. Cook.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://pomegranate692-creator.github.io/recipe-tidy/">
   <link rel="icon" type="image/png" href="icons/favicon-64.png">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -18,6 +29,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/polish.css">
+  <link rel="stylesheet" href="css/craft.css">
 </head>
 <body>
   <main id="app" class="app"></main>
@@ -39,6 +51,7 @@
 
   <div class="overlay" id="overlay" hidden><div class="overlay-card" id="overlayCard" role="dialog" aria-modal="true" aria-live="polite"></div></div>
   <div class="timer-pill" id="timerPill" role="timer" hidden></div>
+  <div class="sr-only" id="srLive" role="status" aria-live="polite"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/icons.js"></script>
@@ -46,7 +59,7 @@
   <script src="js/parser.js"></script>
   <script src="js/extract.js"></script>
   <script src="js/translate.js"></script>
-  <script src="js/app.js"></script>
   <script src="js/motion.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
